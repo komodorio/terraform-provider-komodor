@@ -30,8 +30,11 @@ func TestAcc_komodor_role_basic(t *testing.T) {
 					resource.TestCheckResourceAttrSet(resourceAddr, "created_at"),
 				),
 			},
-			// Update: role update is implemented as delete+recreate; the plan
-			// after apply must still show no pending changes.
+			{
+				ResourceName:      resourceAddr,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
 			{
 				Config: testAccRoleConfig(updatedName),
 				Check: resource.ComposeTestCheckFunc(

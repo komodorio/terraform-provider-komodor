@@ -39,13 +39,16 @@ func resourceKomodorRole() *schema.Resource {
 			"is_default": {
 				Type:        schema.TypeBool,
 				Computed:    true,
-				Description: "Whether this is a default built-in role.",
+				Description: "Whether this is the account's default role assigned to new users.",
 			},
 		},
 		CreateContext: resourceKomodorRoleCreate,
 		ReadContext:   resourceKomodorRoleRead,
 		UpdateContext: resourceKomodorRoleUpdate,
 		DeleteContext: resourceKomodorRoleDelete,
+		Importer: &schema.ResourceImporter{
+			StateContext: schema.ImportStatePassthroughContext,
+		},
 		Description: "Creates a Komodor RBAC Role that when combined with a Policy,\n\n" +
 			"defines a set of actions one can perform on resources through the Komodor Platform",
 	}
@@ -84,6 +87,8 @@ func resourceKomodorRoleRead(ctx context.Context, d *schema.ResourceData, meta i
 		return diag.Errorf("Error reading Role: %s", err)
 	}
 
+	d.SetId(role.Id)
+
 	if err := d.Set("name", role.Name); err != nil {
 		return diag.Errorf("error setting name: %s", err)
 	}
@@ -104,20 +109,28 @@ func resourceKomodorRoleUpdate(ctx context.Context, d *schema.ResourceData, meta
 	client := meta.(*Client)
 	id := d.Id()
 	if d.HasChange("name") {
-		// client.updateRole() // not yet implemented in api, so deleting and recreating
-		if err := client.DeleteRole(id); err != nil {
-			return diag.Errorf("Error deleting Role: %s", err)
+		if d.Get("is_default").(bool) {
+			return diag.Errorf("Error updating Role: the account's default role cannot be renamed")
 		}
 
-		d.SetId("")
-		return resourceKomodorRoleCreate(ctx, d, meta)
+		updatedRole := &NewRole{
+			Name: d.Get("name").(string),
+		}
+
+		if _, _, err := client.UpdateRole(id, updatedRole); err != nil {
+			return diag.Errorf("Error updating Role: %s", err)
+		}
 	}
-	return nil
+	return resourceKomodorRoleRead(ctx, d, meta)
 }
 
 func resourceKomodorRoleDelete(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
 	client := meta.(*Client)
 	id := d.Id()
+
+	if d.Get("is_default").(bool) {
+		return diag.Errorf("Error deleting Role: the account's default role cannot be deleted")
+	}
 
 	log.Printf("[INFO] Deleting Role: %s", id)
 	if err := client.DeleteRole(id); err != nil {

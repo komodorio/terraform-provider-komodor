@@ -31,5 +31,12 @@ resource "komodor_role" "my-role" {
 
 - `created_at` (String) The date and time when the role was created.
 - `id` (String) The unique identifier of the role.
-- `is_default` (Boolean) Whether this is a default built-in role.
+- `is_default` (Boolean) Whether this is the account's default role assigned to new users.
 - `updated_at` (String) The date and time when the role was last updated.
+
+## Import
+This resource can be imported using the role ID:
+
+```sh
+terraform import komodor_role.example <role_id>
+```
