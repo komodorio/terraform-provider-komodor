@@ -95,6 +95,26 @@ func (c *Client) CreateRole(role *NewRole) (*Role, error) {
 	return &newRole, nil
 }
 
+func (c *Client) UpdateRole(id string, role *NewRole) (*Role, int, error) {
+	requestBody, err := json.Marshal(role)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	res, statusCode, err := c.executeHttpRequest(http.MethodPut, fmt.Sprintf("%s/%s", c.GetRolesUrl(), id), &requestBody)
+	if err != nil {
+		return nil, statusCode, err
+	}
+
+	var updatedRole Role
+	err = json.Unmarshal(res, &updatedRole)
+	if err != nil {
+		return nil, statusCode, err
+	}
+
+	return &updatedRole, statusCode, nil
+}
+
 func (c *Client) DeleteRole(id string) error {
 	_, _, err := c.executeHttpRequest(http.MethodDelete, fmt.Sprintf("%s/%s", c.GetRolesUrl(), id), nil)
 	if err != nil {
