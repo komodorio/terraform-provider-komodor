@@ -14,3 +14,10 @@ description: |-
 {{ tffile "examples/resources/komodor_role/resource.tf" }}
 
 {{ .SchemaMarkdown | trimspace }}
+
+## Import
+This resource can be imported using the role ID:
+
+```sh
+terraform import komodor_role.example <role_id>
+```
