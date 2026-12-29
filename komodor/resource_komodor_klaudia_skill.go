@@ -67,6 +67,14 @@ func resourceKlaudiaSkillCreate(ctx context.Context, d *schema.ResourceData, met
 		return diag.Errorf("error creating Klaudia skill: %s", err)
 	}
 	d.SetId(skill.ID)
+
+	// Skills are created enabled and only the update endpoint accepts isEnabled.
+	if enabled := d.Get("is_enabled").(bool); !enabled {
+		if _, err := c.UpdateSkill(skill.ID, &UpdateSkillRequest{IsEnabled: &enabled}); err != nil {
+			return diag.Errorf("error disabling Klaudia skill %s: %s", skill.ID, err)
+		}
+	}
+
 	return resourceKlaudiaSkillRead(ctx, d, meta)
 }
 
